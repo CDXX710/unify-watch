@@ -1,0 +1,8 @@
+# Build output
+bin/
+obj/
+unify-watch/app/
+
+# Local diagnostics. Dumps can contain fragments of UNIFY's memory.
+unify-watch/logs/
+*.dmp
