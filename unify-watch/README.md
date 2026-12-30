@@ -19,6 +19,10 @@ Measured on 2026-12-30: fault recognised in 1.0 s, mic live 2.2 s after the rest
 
 Tray menu: **Restart UNIFY automatically** turns this on or off (remembered), **Restart UNIFY now** does it by hand. `UnifyWatch.exe --restart` restarts UNIFY once and keeps watching.
 
+## Start with Windows
+
+Off by default. Turn it on or off in the tray menu, or with `UnifyWatch.exe --autostart on` or `off`. It applies to your Windows account only, needs no administrator rights, and is also listed in Task Manager under Startup apps. It starts UNIFY Watch, not UNIFY.
+
 ## If UNIFY goes silent and is not restarted
 
 This means a different fault, a muted mic, or automatic restart being off.
@@ -56,7 +60,8 @@ Event and level files are deleted after 60 days. Snapshots are kept.
 - Nothing is restarted during the first 10 seconds after UNIFY starts.
 - Automatic detection needs Sonar (or another app) to be listening to UNIFY's output.
 - A snapshot pauses UNIFY for about 0.2 seconds.
-- It does not start with Windows.
+- It only helps while it is running. Turn on **Start with Windows** in the tray menu to start it when you sign in.
+- That setting points to this copy of the program. If you move the folder, turn it on again.
 
 ## Build and check
 

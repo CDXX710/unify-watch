@@ -20,6 +20,8 @@ static class Program {
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
         string logs = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "logs"));
         if (a.Length > 1 && a[0] == "--selftest") return SelfTest.Run(a[1]);
+        // --autostart on|off: changes the "Start with Windows" setting and exits. Exit code 0 means it was changed.
+        if (a.Length > 1 && a[0] == "--autostart") { if (a[1] != "on" && a[1] != "off") return 2; try { Autostart.Enabled = a[1] == "on"; return 0; } catch (Exception) { return 1; } }
         // --simulate <folder>: feeds fake silence from second 5 to 28 through the real pipeline, then exits.
         bool sim = a.Length > 1 && a[0] == "--simulate"; if (sim) { logs = Path.GetFullPath(a[1]); Snapshot.SkipDump = true; }
         using var one = new Mutex(true, "UnifyWatch-single-instance", out bool first);
@@ -83,7 +85,12 @@ class Watcher : IMMNotificationClient {
         if (k.Fmt == new Guid("f19f064d-082c-4e27-bc73-6882a1bb8e4c")) notes.Enqueue($"{id}\taudio format changed"); return 0; }
 
     void Run() {
-        try { en = Endpoint.CreateEnumerator(); en.RegisterEndpointNotificationCallback(this); } catch (Exception e) { log.Event("FATAL cannot open Windows audio: " + e.Message); Status = "Error"; return; }
+        // Right after sign-in, Windows audio may not be ready yet, so keep trying.
+        while (!stop) {
+            try { en = Endpoint.CreateEnumerator(); en.RegisterEndpointNotificationCallback(this); break; }
+            catch (Exception e) { Change("audio", $"Windows audio is not available yet, retrying: 0x{e.HResult:X8} {e.Message}"); Status = "Waiting for Windows audio"; wake.WaitOne(2000); }
+        }
+        if (stop) return;
         double nextLevel = 0, nextSlow = 0, nextScan = 0; float mx = 0, mn = 9, smx = 0;
         while (!stop) {
             double t = clock.Elapsed.TotalSeconds;
@@ -256,12 +263,15 @@ class Tray : ApplicationContext {
         m.Items.Add("I just fixed it: add a note to the log", null, (_, _) => log.Event("USER: fixed UNIFY just now"));
         m.Items.Add("Restart UNIFY now", null, (_, _) => w.RequestRestart());
         var auto = new ToolStripMenuItem("Restart UNIFY automatically"); auto.Click += (_, _) => w.AutoRestart = !w.AutoRestart; m.Items.Add(auto);
+        var boot = new ToolStripMenuItem("Start with Windows"); m.Items.Add(boot);
+        boot.Click += (_, _) => { bool on = !boot.Checked; try { Autostart.Enabled = on; log.Event("Start with Windows turned " + (on ? "on" : "off")); }
+            catch (Exception e) { log.Event("Could not change Start with Windows: " + e.Message); icon.ShowBalloonTip(8000, "Could not change Start with Windows", e.Message, ToolTipIcon.Warning); } };
         m.Items.Add("Open logs folder", null, (_, _) => Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true }));
         m.Items.Add(new ToolStripSeparator()); m.Items.Add("Exit", null, (_, _) => { w.Stop(); icon.Visible = false; ExitThread(); });
         icon = new NotifyIcon { Icon = SystemIcons.Information, Text = "UNIFY Watch", ContextMenuStrip = m, Visible = true };
         w = new Watcher(log, dir, sim);
         if (restart) w.RequestRestart();
-        if (sim) { var q = new System.Windows.Forms.Timer { Interval = 35000 }; q.Tick += (_, _) => { w.Stop(); icon.Visible = false; Thread.Sleep(700); ExitThread(); }; q.Start(); } m.Opening += (_, _) => { st.Text = "Status: " + w.Status; auto.Checked = w.AutoRestart; };
+        if (sim) { var q = new System.Windows.Forms.Timer { Interval = 35000 }; q.Tick += (_, _) => { w.Stop(); icon.Visible = false; Thread.Sleep(700); ExitThread(); }; q.Start(); } m.Opening += (_, _) => { st.Text = "Status: " + w.Status; auto.Checked = w.AutoRestart; boot.Checked = Autostart.Enabled; };
         w.Notify += (t, b) => ui.Post(_ => icon.ShowBalloonTip(8000, t, b, ToolTipIcon.Info), null);
         SystemEvents.PowerModeChanged += (_, e) => log.Event("Power: " + e.Mode);
         SystemEvents.SessionSwitch += (_, e) => log.Event("Windows session: " + e.Reason);

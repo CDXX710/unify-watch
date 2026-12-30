@@ -11,7 +11,7 @@ In the case examined here, the audio driver was answering UNIFY's reads with "su
 ## What it does
 
 - Recognises the fault in about 1 second: UNIFY's output is exactly zero while one of its threads is busy. A muted mic should not trigger it.
-- Asks UNIFY to quit normally, starts it again, and checks that the mic is live. In the one real fault handled so far, the mic was back 2.2 seconds after the restart began.
+- Asks UNIFY to quit normally, starts it again, and checks that the mic is live. In the two real faults handled so far, the mic was back about 2 seconds after the restart began.
 - Stops after 3 restarts in 10 minutes and tells you.
 - Saves a local snapshot of each fault for diagnosis.
 
@@ -29,7 +29,7 @@ dotnet publish unify-watch/src -c Release -o unify-watch/app
 .\unify-watch\app\UnifyWatch.exe
 ```
 
-Look for the blue "i" icon near the clock. It does not start with Windows, and it only helps while it is running.
+Look for the blue "i" icon near the clock. It only helps while it is running, so you may want to turn on **Start with Windows** in its menu.
 
 The [full guide](unify-watch/README.md) covers the tray menu, saved files and limits.
 

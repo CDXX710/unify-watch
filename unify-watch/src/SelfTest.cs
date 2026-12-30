@@ -22,6 +22,7 @@ static class SelfTest {
         Check("0.7 s blip never restarts", First(t => t >= 10 && t < 10.7 ? 0 : Live(), t => Spin(t, 10, 10.7), 60) == null);
         var late = First(t => t < 10 ? Live() : 0, t => Spin(t, 20.5), 60); Check($"fault during a mute found after {late - 20.5:0.0} s", late is > 20.5 and <= 22.7);
         var lim = new RestartLimit(); Check("at most 3 restarts in 10 minutes", lim.Allow(0) && lim.Allow(60) && lim.Allow(120) && !lim.Allow(180) && lim.Allow(601));
+        Check("start with Windows can be turned on and off", Autostart.SelfTest());
         bool halt = false; var th = new System.Threading.Thread(() => { while (!halt) { } }) { IsBackground = true };
         bool Real() { var d = new SpinDetector(); var w = Stopwatch.StartNew(); using var me = Process.GetCurrentProcess(); while (w.Elapsed.TotalSeconds < 3) { if (d.Add(w.Elapsed.TotalSeconds, 0, () => Snapshot.Cpu(me), out _)) return true; System.Threading.Thread.Sleep(100); } return false; }
         Check("real idle process is not flagged", !Real()); th.Start(); Check("real spinning thread is flagged", Real()); halt = true;
